@@ -1,3 +1,4 @@
+import threading
 import json # <-- Añadimos el import de json para serializar los ingredientes
 from django.shortcuts import render, get_object_or_404, redirect
 from django.views.generic import ListView, DetailView
@@ -85,7 +86,125 @@ def add_to_cart(request, product_id):
     return redirect('home')
 
 
+def enviar_notificaciones_segundo_plano(subject, message, recipient_list, tg_message):
+    """
+    Función auxiliar ejecutada en un hilo paralelo.
+    Evita que los retrasos de Gmail o Telegram congelen la web del cliente.
+    """
+    # 1. Intenta enviar la tanda de correos electrónicos
+    try:
+        send_mail(
+            subject,
+            '',
+            settings.DEFAULT_FROM_EMAIL,
+            recipient_list,
+            html_message=message
+        )
+    except Exception as e:
+        print(f"Error asíncrono al enviar email: {e}")
+
+    # 2. Intenta enviar la alerta de Telegram
+    try:
+        send_telegram_notification(tg_message)
+    except Exception as e:
+        print(f"Error asíncrono Telegram: {e}")
+        
+        
 def checkout(request):
+    cart = Cart(request)
+    
+    is_cart_empty = True
+    for item in cart:
+        is_cart_empty = False
+        break
+
+    if is_cart_empty:
+        messages.warning(request, "Tu carrito está vacío.")
+        return redirect('home')
+
+    if request.method == 'POST' and request.user.is_authenticated:
+        try:
+            with transaction.atomic():
+                # 1. Crear el pedido
+                order = Order.objects.create(
+                    user=request.user,
+                    full_name=request.POST.get('full_name'),
+                    email=request.POST.get('email'),
+                    address=request.POST.get('address'),
+                    total_paid=cart.get_total_price(),
+                )
+                
+                # 2. Crear los items del pedido y descontar stock de forma segura
+                for item in cart:
+                    producto = item['product']
+                    cantidad_comprada = int(item['quantity'])
+                    
+                    producto_db = Product.objects.select_for_update().get(id=producto.id)
+                    
+                    if producto_db.stock < cantidad_comprada:
+                        raise ValueError(
+                            f"Lo sentimos, no hay suficiente stock de '{producto_db.name}'. "
+                            f"Disponible: {producto_db.stock} unidades."
+                        )
+                    
+                    producto_db.stock -= cantidad_comprada
+                    producto_db.save()
+                    
+                    OrderItem.objects.create(
+                        order=order,
+                        product=producto_db,
+                        price=item['price'],
+                        quantity=cantidad_comprada
+                    )
+                
+            # --- FUERA DEL BLOQUE ATÓMICO (La base de datos ya guardó todo con éxito) ---
+            
+            # 3. Preparar los datos del correo
+            subject = f'Confirmación de Pedido #{order.id} - MegaParafarmacia'
+            message = render_to_string('core/email_order.html', {
+                'order': order,
+                'user': request.user,
+            })
+            
+            # Construcción limpia de la lista de destinatarios
+            recipient_list = [order.email]
+            admin_emails = getattr(settings, 'ADMIN_ORDER_EMAILS', [])
+            for email in admin_emails:
+                if email not in recipient_list:
+                    recipient_list.append(email)
+            
+            # 4. Preparar el mensaje de Telegram
+            tg_message = f"📦 <b>¡Nuevo Pedido Recibido!</b>\n\n" \
+                         f"ID: #{order.id}\n" \
+                         f"Cliente: {order.full_name}\n" \
+                         f"Total: {order.total_paid}€\n" \
+                         f"Stock actualizado de forma segura."
+            
+            # 🔥 TRUCO MÁGICO: Lanzamos el proceso de red pesado en un hilo secundario
+            # Esto libera la petición del cliente de inmediato.
+            hilo_notificaciones = threading.Thread(
+                target=enviar_notificaciones_segundo_plano,
+                args=(subject, message, recipient_list, tg_message)
+            )
+            hilo_notificaciones.start() # Arranca en segundo plano
+            
+            # 5. Limpiamos carrito y respondemos de inmediato al navegador del usuario
+            cart.clear()
+            return render(request, 'core/order_success.html', {'order': order})
+
+        except ValueError as e:
+            messages.error(request, str(e))
+            return redirect('checkout')
+        except Exception as e:
+            messages.error(request, f"Hubo un error al procesar tu compra: {e}")
+            return redirect('checkout')
+    
+    return render(request, 'core/checkout.html', {'cart': cart})
+
+
+
+
+def checkout_old2(request):
     cart = Cart(request)
     
     # CORRECCIÓN: Comprobamos si el carrito está vacío usando su iterador 
@@ -191,7 +310,7 @@ def checkout(request):
         except Exception as e:
             messages.error(request, f"Hubo un error al procesar tu compra: {e}")
             return redirect('checkout')
-
+    
     return render(request, 'core/checkout.html', {'cart': cart})
 
 
