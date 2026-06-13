@@ -26,7 +26,7 @@ SECRET_KEY = 'django-insecure-q%^vn#p5(kb=if@mg!y18=l0)ncot0d=9n4t-jo129#5g79bp3
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = True
 
-ALLOWED_HOSTS = []
+ALLOWED_HOSTS = ['mipropiaparam.pythonanywhere.com','localhost','127.0.0.1','*','localhost'] # For Hugging Face Spaces
 
 
 # Application definition
