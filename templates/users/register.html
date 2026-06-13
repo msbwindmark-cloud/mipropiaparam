@@ -1,0 +1,27 @@
+{% extends 'base.html' %}
+{% load crispy_forms_tags %}
+
+{% block title %}Registrarse | Mega Parafarmacia{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center py-5">
+    <div class="col-md-5">
+        <div class="glass-card p-5 shadow-lg text-center">
+            <h2 class="brand-font fw-bold mb-4">Crea tu Cuenta</h2>
+            <p class="text-muted mb-5">Regístrate para realizar tus compras y hacer seguimiento de tus pedidos</p>
+            
+            <form method="post" class="text-start">
+                {% csrf_token %}
+                {{ form|crispy }}
+                <div class="d-grid mt-4">
+                    <button type="submit" class="btn btn-success btn-lg shadow">Registrarme</button>
+                </div>
+            </form>
+
+            <div class="mt-4 pt-4 border-top small">
+                ¿Ya tienes una cuenta? <a href="{% url 'login' %}" class="fw-bold text-primary">Inicia sesión aquí</a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

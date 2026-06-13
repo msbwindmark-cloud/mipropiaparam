@@ -5,6 +5,7 @@ from . import views
 urlpatterns = [
     path('login/', views.CustomLoginView.as_view(), name='login'),
     path('logout/', auth_views.LogoutView.as_view(), name='logout'),
+    path('register/', views.register_view, name='register'),
     path('qr-login/', views.qr_login_view, name='qr_login'),
     path('qr-status/<uuid:token>/', views.qr_login_status, name='qr_status'),
     

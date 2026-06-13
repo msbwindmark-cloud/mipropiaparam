@@ -6,6 +6,11 @@ from .models import Profile
 from django.contrib.auth.models import User
 import uuid
 
+from django.contrib.auth.forms import UserCreationForm
+from django.contrib import messages
+from .forms import RegistroForm
+
+
 class CustomLoginView(LoginView):
     template_name = 'users/login.html'
 
@@ -28,3 +33,17 @@ def authorize_qr(request, token):
         # Save authorization in DB/Cache
         return JsonResponse({'status': 'authorized'})
     return JsonResponse({'status': 'error'}, status=403)
+
+
+def register_view(request):
+    if request.method == 'POST':
+        form = RegistroForm(request.POST)  # <-- Usamos tu nuevo formulario con Email
+        if form.is_valid():
+            form.save()
+            username = form.cleaned_data.get('username')
+            messages.success(request, f'¡Cuenta creada con éxito para {username}! Ya puedes iniciar sesión.')
+            return redirect('login')
+    else:
+        form = RegistroForm()  # <-- Usamos tu nuevo formulario con Email
+    
+    return render(request, 'users/register.html', {'form': form})
