@@ -1,0 +1,38 @@
+{% extends 'base.html' %}
+{% load crispy_forms_tags %}
+
+{% block title %}Iniciar Sesión | Mega Parafarmacia{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center py-5">
+    <div class="col-md-5">
+        <div class="glass-card p-5 shadow-lg text-center">
+            <h2 class="brand-font fw-bold mb-4">Bienvenido de Nuevo</h2>
+            <p class="text-muted mb-5">Accede a tu cuenta para gestionar tus pedidos</p>
+            
+            <form method="post" class="text-start">
+                {% csrf_token %}
+                {{ form|crispy }}
+                <div class="d-grid mt-4">
+                    <button type="submit" class="btn btn-primary btn-lg shadow">Entrar</button>
+                </div>
+            </form>
+
+            <div class="mt-4 pt-4 border-top">
+                <p>¿Prefieres algo más rápido?</p>
+                <a href="{% url 'qr_login' %}" class="btn btn-outline-dark rounded-pill px-4">
+                    <i class="fas fa-qrcode me-2"></i>Entrar con Código QR
+                </a>
+            </div>
+
+            <div class="mt-4">
+                <a href="{% url 'password_reset' %}" class="text-decoration-none text-muted small">¿Olvidaste tu contraseña?</a>
+            </div>
+
+            <div class="mt-4 small">
+                ¿No tienes cuenta? <a href="#" class="fw-bold text-success">Regístrate aquí</a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

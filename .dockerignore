@@ -1,0 +1,13 @@
+venv
+*.pyc
+__pycache__
+db.sqlite3
+.git
+.gitignore
+.env
+staticfiles
+media
+create_superuser.py
+seed_data.py
+Dockerfile
+.dockerignore

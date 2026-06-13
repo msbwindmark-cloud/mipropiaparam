@@ -1,0 +1,173 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}Inicio | Mega Parafarmacia{% endblock %}
+
+{% block content %}
+<div class="row mb-5">
+    <div class="col-12">
+        <div class="glass-card p-0 shadow-lg overflow-hidden border-0" style="height: 450px; position: relative;">
+            <div id="map" style="width: 100%; height: 450px; display: block; background-color: #f0f0f0;"></div>
+            <div class="salat-controls" style="position: absolute; top: 10px; left: 10px; z-index: 1000; background: rgba(255,255,255,0.95); padding: 10px; border-radius: 8px; box-shadow: 0 4px 15px rgba(0,0,0,0.15); display: flex; gap: 8px; flex-wrap: wrap; max-width: 90%;">
+        <button type="button" class="btn-salat" data-place="makkah" style="background: #1b4332; color: #fff; border: none; padding: 6px 12px; border-radius: 4px; cursor: pointer; font-weight: bold;">🕋 Makkah</button>
+        <button type="button" class="btn-salat" data-place="medina" style="background: #2d6a4f; color: #fff; border: none; padding: 6px 12px; border-radius: 4px; cursor: pointer; font-weight: bold;">🕌 Medina</button>
+        <button type="button" class="btn-salat" data-place="reset" style="background: #6c757d; color: #fff; border: none; padding: 6px 12px; border-radius: 4px; cursor: pointer; font-weight: bold;">🔄 Volver</button>
+        <span style="font-size: 11px; color: #555; align-self: center; margin-left: 5px; display: block;">💡 <i>O haz clic en cualquier lugar del mapa</i></span>
+    </div>
+            <div class="position-absolute bottom-0 start-0 m-4 p-3 glass-card" style="z-index: 1000; max-width: 300px;">
+                <h5 class="brand-font fw-bold mb-1"><i class="fas fa-globe-americas me-2"></i>Orígenes del Bienestar</h5>
+                <p class="small text-muted mb-0">Explora la procedencia natural de nuestros mejores ingredientes activos.</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="page-header position-relative overflow-hidden rounded-5 mb-5 shadow-lg" style="background: url('/static/img/hero.png') center/cover; min-height: 500px; display: flex; align-items: center; justify-content: center;">
+    <div class="position-absolute w-100 h-100" style="background: rgba(255,255,255,0.4); backdrop-filter: blur(2px);"></div>
+    <div class="position-relative z-1">
+        <h1 class="display-2 fw-bold mb-3 shadow-text">Tu Bienestar, <span style="color: var(--primary-color);">Nuestra Prioridad</span></h1>
+        <p class="lead fw-semibold text-dark mx-auto" style="max-width: 700px; text-shadow: 0 2px 4px rgba(255,255,255,0.5);">Descubre nuestra amplia gama de suplementos, vitamins y productos naturales diseñados para ayudarte a vivir mejor.</p>
+        <div class="mt-4">
+            <a href="#productos" class="btn btn-primary btn-lg shadow-lg px-5 py-3">Ver Catálogo Premium</a>
+        </div>
+    </div>
+</div>
+
+<div class="glass-card p-4 mb-5 shadow-lg border-0" style="background: rgba(45, 106, 79, 0.05);">
+    <div class="row align-items-center">
+        <div class="col-md-4 text-center text-md-start">
+            <h4 class="brand-font fw-bold mb-1"><i class="fas fa-magic me-2 text-primary"></i>Asesor de Ánimo IA</h4>
+            <p class="small text-muted">¿Cómo te sientes hoy? Nuestra IA te recomendará el suplemento perfecto.</p>
+        </div>
+        <div class="col-md-8">
+            <div class="d-flex justify-content-around flex-wrap gap-3">
+                {% for estado in estados_animo %}
+                <button class="btn btn-outline-dark mood-btn rounded-pill px-4 py-2" 
+                        data-mood="{{ estado.nombre_interno }}" 
+                        data-keywords="{{ estado.keywords }}">
+                    <i class="{{ estado.icono_class }}"></i>{{ estado.titulo_visible }}
+                </button>
+                {% empty %}
+                <p class="text-muted small mb-0">No hay asesores configurados en el panel de administración.</p>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .mood-btn {
+        transition: all 0.3s ease;
+        border: 2px solid #eee;
+        background: white;
+    }
+    .mood-btn:hover {
+        transform: scale(1.1);
+        border-color: var(--primary-color);
+        color: var(--primary-color);
+    }
+    .mood-btn.active {
+        background: var(--primary-color) !important;
+        color: white !important;
+        box-shadow: 0 0 20px rgba(45, 106, 79, 0.4);
+    }
+    .recommendation-glow {
+        animation: pulse-glow 2s infinite;
+        border: 3px solid var(--primary-color) !important;
+    }
+    @keyframes pulse-glow {
+        0% { box-shadow: 0 0 5px rgba(45, 106, 79, 0.4); }
+        50% { box-shadow: 0 0 30px rgba(45, 106, 79, 0.8); }
+        100% { box-shadow: 0 0 5px rgba(45, 106, 79, 0.4); }
+    }
+    #map {
+        width: 100%;
+        height: 450px;
+    }
+</style>
+
+<div class="row g-4" id="productos">
+    <div class="col-12 mb-4">
+        <div class="d-flex overflow-auto pb-2 gap-2" style="scrollbar-width: none;">
+            
+            <a href="{% url 'home' %}" style="text-decoration: none;">
+                <button type="button" class="btn btn-outline-success rounded-pill px-4 {% if not category %}active{% endif %}">
+                    Todos
+                </button>
+            </a>
+            
+            {% for cat in categories %}
+                {% if cat.slug %}
+                    <a href="{% url 'category_products' cat.slug %}" style="text-decoration: none;">
+                        <button type="button" class="btn btn-outline-success rounded-pill px-4 {% if category.slug == cat.slug %}active{% endif %}">
+                            {{ cat.name }}
+                        </button>
+                    </a>
+                {% endif %}
+            {% endfor %}
+        </div>
+    </div>
+    
+    {% for product in products %}
+    <div class="col-md-6 col-lg-3">
+        <div class="card product-card shadow-sm h-100" data-id="{{ product.id }}">
+            <div class="position-relative">
+                {% with main_image=product.images.first %}
+                {% if main_image %}
+                    <img src="{{ main_image.image.url }}" class="card-img-top" alt="{{ product.name }}">
+                {% else %}
+                    <div class="bg-light d-flex align-items-center justify-content-center" style="height: 250px;">
+                        <i class="fas fa-image fa-3x text-muted"></i>
+                    </div>
+                {% endif %}
+                {% endwith %}
+                <div class="position-absolute top-0 end-0 m-3">
+                    <span class="badge-category">{{ product.category.name }}</span>
+                </div>
+            </div>
+            <div class="card-body d-flex flex-column">
+                <h5 class="card-title fw-bold mb-2">{{ product.name }}</h5>
+                <p class="card-text text-muted small flex-grow-1">{{ product.description|truncatewords:15 }}</p>
+                <div class="d-flex justify-content-between align-items-center mt-3">
+                    <span class="fs-4 fw-bold text-success">{{ product.price }}€</span>
+                    <a href="{% url 'add_to_cart' product.id %}" class="btn btn-primary rounded-circle shadow-sm" style="width: 45px; height: 45px; padding: 0; display: flex; align-items: center; justify-content: center;">
+                        <i class="fas fa-shopping-cart"></i>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% empty %}
+    <div class="col-12 text-center py-5">
+        <i class="fas fa-search fa-4x text-muted mb-3"></i>
+        <h3>No se encontraron productos</h3>
+        <p>Prueba con otra categoría o vuelve más tarde.</p>
+    </div>
+    {% endfor %}
+</div>
+
+{% if is_paginated %}
+<nav class="mt-5">
+    <ul class="pagination justify-content-center">
+        {% if page_obj.has_previous %}
+            <li class="page-item"><a class="page-link" href="?page={{ page_obj.previous_page_number }}">Anterior</a></li>
+        {% endif %}
+        <li class="page-item active"><span class="page-link">{{ page_obj.number }}</span></li>
+        {% if page_obj.has_next %}
+            <li class="page-item"><a class="page-link" href="?page={{ page_obj.next_page_number }}">Siguiente</a></li>
+        {% endif %}
+    </ul>
+</nav>
+{% endif %}
+
+{% block extra_js %}
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/latest/toastr.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/latest/toastr.min.js"></script>
+
+<script id="ingredientes-data" type="application/json">
+{{ ingredientes_json|safe }}
+</script>
+
+<script src="{% static 'js/mapa-interactivo.js' %}"></script>
+{% endblock %}
+
+{% endblock %}

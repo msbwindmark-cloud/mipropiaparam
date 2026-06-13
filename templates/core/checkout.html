@@ -1,0 +1,140 @@
+{% extends 'base.html' %}
+
+{% block title %}Finalizar Compra | Mega Parafarmacia{% endblock %}
+
+{% block content %}
+<div class="row g-5">
+    <div class="col-md-5 order-md-last">
+        <h4 class="d-flex justify-content-between align-items-center mb-3">
+            <span class="text-primary">Tu Carrito</span>
+            {% if cart %}
+            <a href="{% url 'clear_cart' %}" class="btn btn-sm btn-outline-danger shadow-sm">
+                <i class="fas fa-trash-alt me-1"></i>Vaciar Carrito
+            </a>
+            {% endif %}
+        </h4>
+        
+        <ul class="list-group mb-3 shadow-sm">
+            {% for item in cart %}
+            <li class="list-group-item d-flex justify-content-between align-items-center lh-sm p-3">
+                <div style="max-width: 70%;">
+                    <h6 class="my-0 text-truncate">{{ item.product.name }}</h6>
+                    <span class="text-muted small d-block mb-2">{{ item.price }}€ c/u</span>
+                    
+                    <div class="d-flex align-items-center gap-2 mt-1">
+                        <div class="btn-group shadow-sm" role="group" style="height: 28px;">
+                            <form action="{% url 'update_cart_quantity' item.product.id %}" method="post" style="display:inline;">
+                                {% csrf_token %}
+                                <input type="hidden" name="action" value="subtract">
+                                <button type="submit" class="btn btn-sm btn-outline-secondary py-0 px-2" style="border-radius: 4px 0 0 4px;">-</button>
+                            </form>
+                            
+                            <span class="btn btn-sm btn-light py-0 px-3 disabled text-dark fw-bold" style="border-top: 1px solid #dee2e6; border-bottom: 1px solid #dee2e6;">
+                                {{ item.quantity }}
+                            </span>
+                            
+                            <form action="{% url 'update_cart_quantity' item.product.id %}" method="post" style="display:inline;">
+                                {% csrf_token %}
+                                <input type="hidden" name="action" value="add">
+                                <button type="submit" class="btn btn-sm btn-outline-secondary py-0 px-2" style="border-radius: 0 4px 4px 0;">+</button>
+                            </form>
+                        </div>
+
+                        <a href="{% url 'remove_from_cart' item.product.id %}" class="btn btn-sm btn-link text-danger p-0 ms-2 text-decoration-none" title="Eliminar del carrito">
+                            <i class="fas fa-times-circle fs-5"></i>
+                        </a>
+                    </div>
+                </div>
+                
+                <span class="text-dark fw-bold">{{ item.total_price|floatformat:2 }}€</span>
+            </li>
+            {% empty %}
+            <li class="list-group-item text-center p-4">
+                <p class="text-muted my-0">No hay productos en tu carrito.</p>
+                <a href="{% url 'home' %}" class="btn btn-sm btn-primary mt-2">Volver a la tienda</a>
+            </li>
+            {% endfor %}
+            
+            <li class="list-group-item d-flex justify-content-between bg-light p-3">
+                <span class="fw-bold">Total (EUR)</span>
+                <strong class="text-success fs-4">{{ cart.get_total_price|floatformat:2 }}€</strong>
+            </li>
+        </ul>
+    </div>
+    
+    <div class="col-md-7">
+        <div class="glass-card p-5 shadow-lg">
+            <h4 class="mb-4">Datos de Envío y Pago</h4>
+            <form method="post">
+                {% csrf_token %}
+                <div class="row g-3">
+                    <div class="col-12">
+                        <label class="form-label">Nombre Completo</label>
+                        <input type="text" class="form-control" name="full_name" required>
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label">Email de Notificación</label>
+                        <input type="email" class="form-control" name="email" value="{{ user.email }}" required>
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label">Dirección de Entrega</label>
+                        <textarea class="form-control" name="address" rows="3" required></textarea>
+                    </div>
+                </div>
+
+                <hr class="my-4">
+
+                <h5 class="mb-3">Método de Pago</h5>
+                <div class="my-3">
+                    <div class="form-check mb-2">
+                        <input id="paypal" name="paymentMethod" type="radio" class="form-check-input" checked required>
+                        <label class="form-check-label" for="paypal"><i class="fab fa-paypal me-2"></i>PayPal</label>
+                    </div>
+                    <div class="form-check">
+                        <input id="email_order" name="paymentMethod" type="radio" class="form-check-input" required>
+                        <label class="form-check-label" for="email_order"><i class="fas fa-envelope-open-text me-2"></i>Pedido por Email (Pago previo)</label>
+                    </div>
+                </div>
+
+                <div class="d-grid mt-5">
+                    <div id="paypal-button-container"></div>
+                    
+                    <button class="btn btn-outline-secondary btn-lg mt-3" type="submit" id="emailOrderBtn">
+                        <i class="fas fa-envelope-open-text me-2"></i>Realizar Pedido por Email
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script src="https://www.paypal.com/sdk/js?client-id=test&currency=EUR"></script>
+
+<script>
+    paypal.Buttons({
+        createOrder: function(data, actions) {
+            return actions.order.create({
+                purchase_units: [{
+                    amount: {
+                        value: '{{ cart.get_total_price|floatformat:2 }}'
+                    }
+                }]
+            });
+        },
+        onApprove: function(data, actions) {
+            return actions.order.capture().then(function(details) {
+                Swal.fire({
+                    title: 'Pago Completado',
+                    text: 'Gracias ' + details.payer.name.given_name + '!',
+                    icon: 'success'
+                }).then(() => {
+                    window.location.href = "{% url 'order_success' %}?payment=success&id=" + data.orderID;
+                });
+            });
+        },
+        onError: function(err) {
+            window.location.href = "{% url 'order_failed' %}";
+        }
+    }).render('#paypal-button-container');
+</script>
+{% endblock %}

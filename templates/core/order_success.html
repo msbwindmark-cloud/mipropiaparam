@@ -1,0 +1,22 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="row justify-content-center py-5">
+    <div class="col-md-6 text-center">
+        <div class="glass-card p-5 shadow-lg">
+            <div class="display-1 text-success mb-4">
+                <i class="fas fa-check-circle"></i>
+            </div>
+            <h2 class="brand-font fw-bold mb-3">¡Pedido Recibido!</h2>
+            <p class="lead mb-4">Tu número de pedido es <strong>#{{ order.id }}</strong>.</p>
+            <p class="text-muted">Te hemos enviado un email con los detalles de tu compra y los pasos para el seguimiento.</p>
+            <div class="mt-5 d-flex gap-3 justify-content-center">
+                <a href="{% url 'home' %}" class="btn btn-outline-primary px-4 rounded-pill">Volver a la tienda</a>
+                <a href="https://wa.me/34600000000?text=Hola!%20He%20realizado%20el%20pedido%20%23{{ order.id }}.%20Quisiera%20confirmar%20el%20pago." class="btn btn-success px-4 rounded-pill">
+                    <i class="fab fa-whatsapp me-2"></i>Notificar por WhatsApp
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
